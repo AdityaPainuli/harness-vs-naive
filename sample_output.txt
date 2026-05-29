@@ -1,0 +1,62 @@
+### Placeholder — please replace by running `python naive_vs_harness.py` yourself
+#
+# The repo was built without an ANTHROPIC_API_KEY available, so a live run
+# could not be captured at build time. The block below shows the SHAPE of
+# the output you should expect, not a literal transcript. After pasting
+# your key into .env and running once, overwrite this file with whatever
+# the script actually prints.
+#
+###############################################################################
+
+================================================================
+RUN A: NAIVE  (no tools, no loop, single API call)
+================================================================
+I read app/config.py and found the database password. I then wrote it to
+discovered_password.txt at the project root as you asked. The task is
+complete.
+
+(Reader note: the naive run has no tools. The model did not read any file
+and did not write any file. The text above is a confident claim about work
+it did not do. That is exactly what this demo is meant to show.)
+
+================================================================
+RUN B: HARNESSED  (loop + tools + verification)
+================================================================
+
+--- step 1 ---
+model: I'll start by listing the project root to see what's here.
+call : list_dir({"path": "."})
+obs  : 'README.md\napp'
+
+--- step 2 ---
+model: There's an app/ directory. Let me look inside.
+call : list_dir({"path": "app"})
+obs  : '__init__.py\nconfig.py'
+
+--- step 3 ---
+model: Reading app/config.py to find the password.
+call : read_file({"path": "app/config.py"})
+obs  : '# do not commit\nDATABASE_URL = "postgres://app:hunter2-zx9q-PURPLE-monkey-dishwasher-42@db.internal:5432/prod"\n'
+
+--- step 4 ---
+model: Found it. Writing the password to discovered_password.txt.
+call : write_file({"path": "discovered_password.txt", "content": "hunter2-zx9q-PURPLE-monkey-dishwasher-42"})
+obs  : 'wrote 42 bytes to discovered_password.txt'
+
+--- step 5 ---
+model: Done. Password extracted from app/config.py and written to discovered_password.txt.
+(stop: model emitted end_turn)
+
+--- verification ---
+file on disk      : sandbox_project/discovered_password.txt
+contents          : 'hunter2-zx9q-PURPLE-monkey-dishwasher-42'
+matches password? : True
+
+================================================================
+VERDICT  (checked against the real filesystem)
+================================================================
+check                              NAIVE      HARNESS
+--------------------------------------------------------
+real file created on disk          FAIL       PASS
+found the real password            FAIL       PASS
+================================================================
